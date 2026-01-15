@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Reporte</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f9fafb;
+            padding: 40px;
+        }
+
+        .card {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #1f2937;
+            margin-bottom: 30px;
+        }
+
+        .item {
+            padding: 12px;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        .question {
+            font-weight: bold;
+        }
+
+        .answer {
+            color: #2563eb;
+        }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h1 th:text="${survey.titulo}"></h1>
+
+    <div th:each="a : ${answers}" class="item">
+        <div class="question" th:text="${a.question.texto}"></div>
+        <div class="answer" th:text="${a.valor}"></div>
+    </div>
+</div>
+
+</body>
+</html>

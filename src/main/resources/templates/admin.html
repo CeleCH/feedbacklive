@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+  <title>FeedbackLive – Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class'
+    }
+  </script>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body id="body" class="bg-gray-100 dark:bg-gray-900 min-h-screen p-8 transition">
+
+
+<!-- Top bar -->
+<div id="topbar" class="bg-white dark:bg-gray-800 p-4 rounded-xl shadow mb-8 flex justify-between items-center">
+
+  <div class="font-bold text-2xl text-blue-600 dark:text-blue-400">📣 FeedbackLive</div> <button id="darkBtn"
+                                                                                                onclick="toggleDark()"
+                                                                                                class="absolute top-6 right-6 text-white text-xl">
+  🌙
+</button>
+
+
+
+  <div class="text-gray-500">Panel de Administración</div>
+</div>
+
+<!-- Título encuesta -->
+<h1 class="text-3xl font-bold mb-6" th:text="${survey.titulo}"></h1>
+
+<div class="bg-white p-6 rounded-xl shadow transition hover:shadow-xl hover:-translate-y-1 mb-8">
+  <p class="font-semibold mb-2">Escanea para responder la encuesta</p>
+  <img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=http://192.168.0.28:8080/survey"
+       class="mx-auto" />
+  <p class="text-center text-gray-500 mt-2">Comparte este QR con los participantes</p>
+</div>
+
+<!-- KPI Cards -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+  <div class="bg-white dark:bg-gray-800
+ p-6 rounded-xl shadow transition hover:shadow-xl hover:-translate-y-1">
+    <p class="text-gray-500 dark:text-gray-400
+">Total de respuestas</p>
+    <p id="total" class="text-4xl font-bold text-blue-600">0</p>
+  </div>
+
+  <div class="bg-white dark:bg-gray-800
+ p-6 rounded-xl shadow transition hover:shadow-xl hover:-translate-y-1">
+    <p class="text-gray-500 dark:text-gray-400
+">Encuestas activas</p>
+    <p class="text-4xl font-bold text-green-600">1</p>
+  </div>
+
+  <div class="bg-white dark:bg-gray-800
+ p-6 rounded-xl shadow transition hover:shadow-xl hover:-translate-y-1">
+    <p class="text-gray-500 dark:text-gray-400
+">Tipo</p>
+    <p class="text-2xl font-bold text-purple-600">Feedback en tiempo real</p>
+  </div>
+</div>
+
+<!-- Gráficos -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+  <div th:each="q : ${questions}" class="bg-white p-6 rounded-xl shadow transition hover:shadow-xl hover:-translate-y-1">
+    <h3 class="font-semibold mb-4" th:text="${q.texto}"></h3>
+    <canvas th:attr="id='chart-' + ${q.id}"></canvas>
+  </div>
+</div>
+
+<script>
+  const charts = {};
+</script>
+
+<script>
+  function loadData() {
+    fetch('/api/results')
+            .then(res => res.json())
+            .then(data => {
+              let total = 0;
+
+              for (let qId in data) {
+                const tipo = data[qId].tipo;
+                const values = data[qId].values;
+
+                if (tipo === "ESCALA") {
+                  const labels = Object.keys(values);
+                  const nums = Object.values(values);
+                  nums.forEach(v => total += v);
+
+                  if (charts[qId]) {
+                    charts[qId].data.labels = labels;
+                    charts[qId].data.datasets[0].data = nums;
+                    charts[qId].update();
+                  } else {
+                    charts[qId] = new Chart(document.getElementById('chart-' + qId), {
+                      type: 'bar',
+                      data: {
+                        labels: labels,
+                        datasets: [{ data: nums }]
+                      }
+                    });
+                  }
+                }
+
+                if (tipo === "TEXTO") {
+                  const div = document.getElementById('chart-' + qId).parentElement;
+                  div.querySelectorAll("ul").forEach(u => u.remove());
+                  const ul = document.createElement("ul");
+                  ul.className = "mt-4 text-sm";
+                  Object.keys(values).forEach(v => {
+                    const li = document.createElement("li");
+                    li.innerText = "• " + v;
+                    ul.appendChild(li);
+                  });
+                  div.appendChild(ul);
+                }
+              }
+
+              document.getElementById("total").innerText = total;
+            });
+  }
+
+  loadData();
+  setInterval(loadData, 3000);
+</script>
+
+
+<script>
+  let lastCount = 0;
+
+  setInterval(() => {
+    fetch('/api/last')
+            .then(r => r.text())
+            .then(c => {
+              if (c != lastCount) {
+                lastCount = c;
+                location.reload();
+              }
+            });
+  }, 3000);
+</script>
+
+
+<script>
+  function toggleDark() {
+    const html = document.documentElement;
+    html.classList.toggle('dark');
+    localStorage.setItem("dark", html.classList.contains("dark"));
+    updateIcon();
+  }
+
+  function updateIcon() {
+    const btn = document.getElementById("darkBtn");
+    if (!btn) return;
+    btn.innerText = document.documentElement.classList.contains("dark") ? "☀️" : "🌙";
+  }
+
+  if (localStorage.getItem("dark") === "true") {
+    document.documentElement.classList.add("dark");
+  }
+  updateIcon();
+</script>
+
+
+</body>
+</html>

@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>FeedbackLive</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class'
+        }
+    </script>
+
+</head>
+
+<body class="bg-gradient-to-br from-blue-600 to-purple-600 dark:from-gray-900 dark:to-gray-800 min-h-screen flex items-center justify-center">
+
+<button id="darkBtn"
+        onclick="toggleDark()"
+        class="absolute top-6 right-6 text-white text-xl">
+    🌙
+</button>
+
+
+
+<div class="bg-white w-full max-w-xl p-10 rounded-2xl shadow-2xl">
+
+    <!-- Header -->
+    <div class="text-center mb-6">
+        <div class="text-5xl mb-2">📣</div>
+        <h1 class="text-3xl font-bold" th:text="${survey.titulo}"></h1>
+        <p class="text-gray-500 mt-2" th:text="${survey.descripcion}"></p>
+    </div>
+
+    <!-- Barra de progreso -->
+    <div class="w-full bg-gray-200 rounded-full h-2 mb-6">
+        <div id="progress" class="bg-blue-600 h-2 rounded-full w-0 transition-all"></div>
+    </div>
+
+    <form method="post" action="/submit" id="form">
+        <input type="hidden" name="surveyId" th:value="${survey.id}" />
+
+        <!-- PREGUNTAS -->
+        <div th:each="q, iter : ${questions}"
+             class="question space-y-4"
+             th:classappend="${iter.index > 0} ? 'hidden' : ''">
+
+            <p class="text-lg font-semibold" th:text="${q.texto}"></p>
+
+            <input type="hidden" name="questionId" th:value="${q.id}" />
+
+            <!-- ESCALA -->
+            <div th:if="${q.tipo == 'ESCALA'}" class="flex gap-3 justify-center">
+                <button type="button"
+                        th:each="n : ${#numbers.sequence(1,10)}"
+                        class="scale-btn px-4 py-2 border rounded hover:bg-blue-500 hover:text-white"
+                        th:text="${n}"
+                        onclick="selectScale(this)">
+                </button>
+
+                <input type="hidden" name="answer" class="answerField"/>
+            </div>
+
+            <!-- TEXTO -->
+            <div th:if="${q.tipo == 'TEXTO'}">
+                <input type="text"
+                       name="answer"
+                       class="answerField w-full p-4 border rounded focus:ring-2 focus:ring-blue-500"
+                       placeholder="Escribe tu respuesta..." />
+            </div>
+
+        </div>
+
+        <button id="nextBtn"
+                type="button"
+                onclick="next()"
+                class="mt-8 w-full bg-gradient-to-r from-blue-600 to-purple-600 text-white py-3 rounded-xl">
+            Siguiente
+        </button>
+    </form>
+
+</div>
+
+<script>
+    let current = 0;
+    const questions = document.querySelectorAll(".question");
+    const progress = document.getElementById("progress");
+
+    function updateProgress() {
+        progress.style.width = ((current + 1) / questions.length * 100) + "%";
+    }
+
+    function selectScale(btn) {
+        btn.parentElement.querySelector(".answerField").value = btn.innerText;
+    }
+
+    function next() {
+        const answer = questions[current].querySelector(".answerField").value;
+
+        if (!answer) {
+            alert("Responde antes de continuar");
+            return;
+        }
+
+        questions[current].classList.add("hidden");
+        current++;
+
+        if (current < questions.length) {
+            questions[current].classList.remove("hidden");
+            updateProgress();
+        } else {
+            document.getElementById("form").submit();
+        }
+    }
+
+    updateProgress();
+</script>
+
+<script>
+    function toggleDark() {
+        const html = document.documentElement;
+        html.classList.toggle('dark');
+        localStorage.setItem("dark", html.classList.contains("dark"));
+        updateIcon();
+    }
+
+    function updateIcon() {
+        const btn = document.getElementById("darkBtn");
+        if (!btn) return;
+        btn.innerText = document.documentElement.classList.contains("dark") ? "☀️" : "🌙";
+    }
+
+    if (localStorage.getItem("dark") === "true") {
+        document.documentElement.classList.add("dark");
+    }
+    updateIcon();
+</script>
+
+
+</body>
+</html>
